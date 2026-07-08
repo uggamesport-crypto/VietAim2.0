@@ -1,0 +1,623 @@
+-- =============================================================================
+-- [[ 1. BIẾN KHỞI TẠO & CẤU HÌNH HỆ THỐNG ]]
+-- =============================================================================
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+_G.AimbotEnabled = false
+_G.AimbotFOV = 100
+_G.WallCheck = false
+_G.TeamCheck = false
+_G.TargetPart = "Head" 
+_G.Smoothness = 0.1 
+_G.EspBox = false
+_G.EspLine = false
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "VietAimV2_0"
+ScreenGui.ResetOnSpawn = false
+
+local success, err = pcall(function() ScreenGui.Parent = CoreGui end)
+if not success then ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 550, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -275, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Thickness = 2
+UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+local StrokeGradient = Instance.new("UIGradient")
+StrokeGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 120, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 120))
+}
+StrokeGradient.Parent = UIStroke
+UIStroke.Parent = MainFrame
+
+
+-- =============================================================================
+-- [[ 2. PHẦN HIỂN THỊ AVATAR, TÊN NGƯỜI DÙNG & CRE (TOP BAR) ]]
+-- =============================================================================
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 50)
+TopBar.BackgroundColor3 = Color3.fromRGB(28, 28, 35)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local TopBarCorner = Instance.new("UICorner")
+TopBarCorner.CornerRadius = UDim.new(0, 12)
+TopBarCorner.Parent = TopBar
+
+local AvatarImage = Instance.new("ImageLabel")
+AvatarImage.Size = UDim2.new(0, 36, 0, 36)
+AvatarImage.Position = UDim2.new(0, 12, 0.5, -18)
+AvatarImage.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+AvatarImage.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. LocalPlayer.UserId .. "&width=420&height=420&format=png"
+AvatarImage.Parent = TopBar
+
+local AvatarCorner = Instance.new("UICorner")
+AvatarCorner.CornerRadius = UDim.new(1, 0) 
+AvatarCorner.Parent = AvatarImage
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0, 220, 1, 0)
+Title.Position = UDim2.new(0, 58, 0, 0)
+Title.Text = LocalPlayer.Name .. " - VietAim V2.0 🎯"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.BackgroundTransparency = 1
+Title.Parent = TopBar
+
+local Credits = Instance.new("TextLabel")
+Credits.Size = UDim2.new(0, 100, 1, 0)
+Credits.Position = UDim2.new(1, -210, 0, 0)
+Credits.Text = "Cre: baoanhdz"
+Credits.TextColor3 = Color3.fromRGB(0, 200, 255)
+Credits.Font = Enum.Font.GothamMedium
+Credits.TextSize = 13
+Credits.TextXAlignment = Enum.TextXAlignment.Right
+Credits.BackgroundTransparency = 1
+Credits.Parent = TopBar
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Name = "MinimizeBtn"
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+MinimizeBtn.Position = UDim2.new(1, -75, 0.5, -15)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(240, 180, 40)
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeBtn.TextSize = 22
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.Parent = TopBar
+
+local MiniCorner = Instance.new("UICorner")
+MiniCorner.CornerRadius = UDim.new(0, 8)
+MiniCorner.Parent = MinimizeBtn
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -35, 0.5, -15)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 75, 75)
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 22
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Parent = TopBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = CloseBtn
+
+
+-- =============================================================================
+-- [[ 3. PHẦN HỆ THỐNG PHÂN CHIA TAB CỐ ĐỊNH ]]
+-- =============================================================================
+local SideBar = Instance.new("Frame")
+SideBar.Name = "SideBar"
+SideBar.Size = UDim2.new(0, 140, 1, -50)
+SideBar.Position = UDim2.new(0, 0, 0, 50)
+SideBar.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+SideBar.BorderSizePixel = 0
+SideBar.Parent = MainFrame
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Name = "ContentFrame"
+ContentFrame.Size = UDim2.new(1, -155, 1, -60)
+ContentFrame.Position = UDim2.new(0, 145, 0, 55)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.Parent = MainFrame
+
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Spacing = 0
+FOVCircle.Thickness = 1.5
+FOVCircle.Color = Color3.fromRGB(0, 120, 255)
+FOVCircle.Filled = false
+FOVCircle.Visible = false
+
+local Tabs = {}
+local Pages = {}
+local tabCount = 0
+
+local function CreateTab(tabName, isDefault)
+    tabCount = tabCount + 1
+    
+    local TabBtn = Instance.new("TextButton")
+    TabBtn.Size = UDim2.new(0, 120, 0, 35)
+    TabBtn.Position = UDim2.new(0, 10, 0, 15 + (tabCount - 1) * 43)
+    TabBtn.BackgroundColor3 = isDefault and Color3.fromRGB(35, 35, 45) or Color3.fromRGB(25, 25, 30)
+    TabBtn.Text = tabName
+    TabBtn.TextColor3 = isDefault and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 160)
+    TabBtn.Font = Enum.Font.GothamMedium
+    TabBtn.TextSize = 14
+    TabBtn.BorderSizePixel = 0
+    TabBtn.Parent = SideBar
+    
+    local TabBtnCorner = Instance.new("UICorner")
+    TabBtnCorner.CornerRadius = UDim.new(0, 6)
+    TabBtnCorner.Parent = TabBtn
+    
+    local Page = Instance.new("ScrollingFrame")
+    Page.Size = UDim2.new(1, 0, 1, 0)
+    Page.BackgroundTransparency = 1
+    Page.CanvasSize = UDim2.new(0, 0, 0, 480)
+    Page.ScrollBarThickness = 4
+    Page.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 90)
+    Page.BorderSizePixel = 0
+    Page.Visible = isDefault
+    Page.Parent = ContentFrame
+    
+    local PageLayout = Instance.new("UIListLayout")
+    PageLayout.Padding = UDim.new(0, 10)
+    PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    PageLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    PageLayout.Parent = Page
+    
+    local PagePadding = Instance.new("UIPadding")
+    PagePadding.PaddingTop = UDim.new(0, 5)
+    PagePadding.Parent = Page
+    
+    Tabs[tabName] = TabBtn
+    Pages[tabName] = Page
+    
+    TabBtn.MouseButton1Click:Connect(function()
+        for name, btn in pairs(Tabs) do
+            TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(25, 25, 30), TextColor3 = Color3.fromRGB(150, 150, 160)}):Play()
+            Pages[name].Visible = false
+        end
+        TweenService:Create(TabBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 45), TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        Page.Visible = true
+    end)
+    
+    return Page
+end
+
+local function AddToggle(page, text, default, callback)
+    local Enabled = default
+    local ToggleFrame = Instance.new("Frame")
+    ToggleFrame.Size = UDim2.new(1, -15, 0, 42)
+    ToggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    ToggleFrame.BorderSizePixel = 0
+    ToggleFrame.Parent = page
+    
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = ToggleFrame
+    
+    local ToggleLabel = Instance.new("TextLabel")
+    ToggleLabel.Size = UDim2.new(1, -65, 1, 0)
+    ToggleLabel.Position = UDim2.new(0, 15, 0, 0)
+    ToggleLabel.Text = text
+    ToggleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+    ToggleLabel.Font = Enum.Font.Gotham
+    ToggleLabel.TextSize = 14
+    ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ToggleLabel.BackgroundTransparency = 1
+    ToggleLabel.Parent = ToggleFrame
+    
+    local CheckBox = Instance.new("TextButton")
+    CheckBox.Size = UDim2.new(0, 45, 0, 24)
+    CheckBox.Position = UDim2.new(1, -55, 0.5, -12)
+    CheckBox.BackgroundColor3 = Enabled and Color3.fromRGB(0, 180, 120) or Color3.fromRGB(60, 60, 70)
+    CheckBox.Text = ""
+    CheckBox.BorderSizePixel = 0
+    CheckBox.Parent = ToggleFrame
+    
+    local CBCorner = Instance.new("UICorner")
+    CBCorner.CornerRadius = UDim.new(1, 0)
+    CBCorner.Parent = CheckBox
+    
+    local Indicator = Instance.new("Frame")
+    Indicator.Size = UDim2.new(0, 18, 0, 18)
+    Indicator.Position = Enabled and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
+    Indicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Indicator.BorderSizePixel = 0
+    Indicator.Parent = CheckBox
+    
+    local IndCorner = Instance.new("UICorner")
+    IndCorner.CornerRadius = UDim.new(1, 0)
+    IndCorner.Parent = Indicator
+    
+    CheckBox.MouseButton1Click:Connect(function()
+        Enabled = not Enabled
+        local targetColor = Enabled and Color3.fromRGB(0, 180, 120) or Color3.fromRGB(60, 60, 70)
+        local targetPos = Enabled and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
+        
+        TweenService:Create(CheckBox, TweenInfo.new(0.2), {BackgroundColor3 = targetColor}):Play()
+        TweenService:Create(Indicator, TweenInfo.new(0.2), {Position = targetPos}):Play()
+        
+        callback(Enabled)
+    end)
+end
+
+local function AddSlider(page, text, min, max, default, callback)
+    local SliderFrame = Instance.new("Frame")
+    SliderFrame.Size = UDim2.new(1, -15, 0, 52)
+    SliderFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    SliderFrame.BorderSizePixel = 0
+    SliderFrame.Parent = page
+    
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = SliderFrame
+    
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(1, -10, 0, 20)
+    Label.Position = UDim2.new(0, 15, 0, 5)
+    Label.Text = text .. ": " .. tostring(default)
+    Label.TextColor3 = Color3.fromRGB(240, 240, 240)
+    Label.Font = Enum.Font.Gotham
+    Label.TextSize = 13
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.BackgroundTransparency = 1
+    Label.Parent = SliderFrame
+    
+    local SliderTrack = Instance.new("TextButton")
+    SliderTrack.Size = UDim2.new(1, -30, 0, 6)
+    SliderTrack.Position = UDim2.new(0, 15, 0, 36)
+    SliderTrack.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    SliderTrack.Text = ""
+    SliderTrack.BorderSizePixel = 0
+    SliderTrack.Parent = SliderFrame
+    
+    local TrackCorner = Instance.new("UICorner")
+    TrackCorner.CornerRadius = UDim.new(1, 0)
+    TrackCorner.Parent = SliderTrack
+    
+    local SliderFill = Instance.new("Frame")
+    SliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    SliderFill.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+    SliderFill.BorderSizePixel = 0
+    SliderFill.Parent = SliderTrack
+    
+    local FillCorner = Instance.new("UICorner")
+    FillCorner.CornerRadius = UDim.new(1, 0)
+    FillCorner.Parent = SliderFill
+    
+    local function UpdateSlider(input)
+        local posX = math.clamp((input.Position.X - SliderTrack.AbsolutePosition.X) / SliderTrack.AbsoluteSize.X, 0, 1)
+        SliderFill.Size = UDim2.new(posX, 0, 1, 0)
+        local value = math.floor(min + (max - min) * posX)
+        Label.Text = text .. ": " .. tostring(value)
+        callback(value)
+    end
+    
+    local sliding = false
+    SliderTrack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            sliding = true
+            UpdateSlider(input)
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            UpdateSlider(input)
+        end
+    end)
+    
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            sliding = false
+        end
+    end)
+end
+
+
+-- =============================================================================
+-- [[ 4. PHẦN XẾP CÁC NÚT BẤM VÀO ĐÚNG TỪNG CỬA SỔ TRANG ]]
+-- =============================================================================
+local MainTab = CreateTab("Aimbot", true)
+local VisualsTab = CreateTab("Visuals", false)
+
+AddToggle(MainTab, "Bật Aimbot", false, function(state) _G.AimbotEnabled = state end)
+AddToggle(MainTab, "Hiện Vòng Khung FOV", false, function(state) FOVCircle.Visible = state end)
+AddSlider(MainTab, "Kích Thước Vòng FOV", 30, 300, 100, function(val) _G.AimbotFOV = val end)
+AddToggle(MainTab, "Kiểm Tra Tường (Wall Check)", false, function(state) _G.WallCheck = state end)
+AddToggle(MainTab, "Kiểm Tra Đội (Team Check)", false, function(state) _G.TeamCheck = state end)
+AddToggle(MainTab, "Ngắm Vào Đầu (Tắt = Vào Người)", true, function(state) _G.TargetPart = state and "Head" or "HumanoidRootPart" end)
+AddSlider(MainTab, "Độ Mượt / Chống Rung (x100)", 0, 95, 10, function(val) _G.Smoothness = val / 100 end)
+
+AddToggle(VisualsTab, "Bật ESP Hộp (Box)", false, function(state) _G.EspBox = state end)
+AddToggle(VisualsTab, "Bật ESP Đường Kẻ (Line)", false, function(state) _G.EspLine = state end)
+
+
+-- =============================================================================
+-- [[ 5. PHẦN CODE LOGIC CHẠY NGẦM ]]
+-- =============================================================================
+local function GetClosestPlayer()
+    local target = nil
+    local shortestDistance = _G.AimbotFOV
+    local centerScreen = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild(_G.TargetPart) and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+            
+            if _G.TeamCheck and player.Team == LocalPlayer.Team then
+                continue 
+            end
+
+            local part = player.Character[_G.TargetPart]
+            local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+
+            if onScreen then
+                local distance = (Vector2.new(pos.X, pos.Y) - centerScreen).Magnitude
+
+                if distance < shortestDistance then
+                    if _G.WallCheck then
+                        local parts = Camera:GetPartsObscuringTarget({LocalPlayer.Character.Head.Position, part.Position}, player.Character:GetDescendants())
+                        if #parts == 0 then
+                            shortestDistance = distance
+                            target = part
+                        end
+                    else
+                        shortestDistance = distance
+                        target = part
+                    end
+                end
+            end
+        end
+    end
+    return target
+end
+
+local ESP_Storage = {}
+
+local function CreateESP(player)
+    if ESP_Storage[player] then return end
+    
+    local structures = {
+        Box = Drawing.new("Square"),
+        Line = Drawing.new("Line")
+    }
+    
+    structures.Box.Color = Color3.fromRGB(255, 0, 100)
+    structures.Box.Thickness = 1.5
+    structures.Box.Filled = false
+    structures.Box.Visible = false
+    
+    structures.Line.Color = Color3.fromRGB(0, 255, 150)
+    structures.Line.Thickness = 1.5
+    structures.Line.Visible = false
+    
+    ESP_Storage[player] = structures
+end
+
+local function RemoveESP(player)
+    if ESP_Storage[player] then
+        ESP_Storage[player].Box:Remove()
+        ESP_Storage[player].Line:Remove()
+        ESP_Storage[player] = nil
+    end
+end
+
+Players.PlayerRemoving:Connect(RemoveESP)
+
+RunService.RenderStepped:Connect(function()
+    local centerScreen = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+    FOVCircle.Position = centerScreen
+    FOVCircle.Radius = _G.AimbotFOV
+
+    if _G.AimbotEnabled then
+        local target = GetClosestPlayer()
+        if target then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, target.Position), 1 - _G.Smoothness)
+        end
+    end
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            CreateESP(player)
+            local esp = ESP_Storage[player]
+            
+            if player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+                
+                if _G.TeamCheck and player.Team == LocalPlayer.Team then
+                    if esp then
+                        esp.Box.Visible = false
+                        esp.Line.Visible = false
+                    end
+                    continue 
+                end
+
+                local hrp = player.Character.HumanoidRootPart
+                local head = player.Character:FindFirstChild("Head")
+                local hrpPos, onScreen = Camera:WorldToViewportPoint(hrp.Position)
+                
+                if onScreen and head then
+                    local headPos = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
+                    local legPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+                    
+                    if _G.EspBox then
+                        local boxHeight = math.abs(headPos.Y - legPos.Y)
+                        local boxWidth = boxHeight / 1.6
+                        
+                        esp.Box.Size = Vector2.new(boxWidth, boxHeight)
+                        esp.Box.Position = Vector2.new(hrpPos.X - boxWidth / 2, headPos.Y)
+                        esp.Box.Visible = true
+                    else
+                        esp.Box.Visible = false
+                    end
+                    
+                    if _G.EspLine then
+                        esp.Line.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+                        esp.Line.To = Vector2.new(hrpPos.X, hrpPos.Y)
+                        esp.Line.Visible = true
+                    else
+                        esp.Line.Visible = false
+                    end
+                else
+                    esp.Box.Visible = false
+                    esp.Line.Visible = false
+                end
+            else
+                if esp then
+                    esp.Box.Visible = false
+                    esp.Line.Visible = false
+                end
+            end
+        end
+    end
+end)
+
+
+-- =============================================================================
+-- [[ 6. PHẦN NÚT "OPEN" TÂM SÚNG - BÉ LẠI, DI CHUYỂN ĐƯỢC (KÉO THẢ) ]]
+-- =============================================================================
+local ToggleBtn = Instance.new("ImageButton")
+ToggleBtn.Name = "ToggleBtn"
+ToggleBtn.Size = UDim2.new(0, 45, 0, 45) 
+ToggleBtn.Position = UDim2.new(0.01, 5, 0.4, 0) 
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+ToggleBtn.BackgroundTransparency = 0.2 
+ToggleBtn.Image = "http://www.roblox.com/asset/?id=108034710118070" 
+ToggleBtn.Visible = false
+ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Parent = ScreenGui
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(1, 0)
+ToggleCorner.Parent = ToggleBtn
+
+local ToggleText = Instance.new("TextLabel")
+ToggleText.Size = UDim2.new(1, 0, 1, 0)
+ToggleText.BackgroundTransparency = 1
+ToggleText.Text = "O" 
+ToggleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleText.TextTransparency = 0.6 
+ToggleText.Font = Enum.Font.GothamBold
+ToggleText.TextSize = 10
+ToggleText.ZIndex = 2
+ToggleText.Parent = ToggleBtn
+
+local ToggleStroke = Instance.new("UIStroke")
+ToggleStroke.Thickness = 2.5
+ToggleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+ToggleStroke.Parent = ToggleBtn
+
+coroutine.wrap(function()
+    local tickCount = 0
+    while true do
+        tickCount = tickCount + 1
+        local color = Color3.fromHSV((tickCount % 120) / 120, 1, 1) 
+        ToggleStroke.Color = color
+        task.wait(0.015)
+    end
+end)()
+
+
+-- =============================================================================
+-- [[ 7. HỆ THỐNG ĐÓNG MỞ UI & KÉO THẢ DI CHUYỂN ]]
+-- =============================================================================
+-- NÚT DẤU TRỪ (-): Chỉ ẩn Menu đi và bật nút OPEN lên
+MinimizeBtn.MouseButton1Click:Connect(function()
+    local closeTween = TweenService:Create(MainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1
+    })
+    closeTween:Play()
+    closeTween.Completed:Connect(function()
+        MainFrame.Visible = false
+        ToggleBtn.Visible = true
+    end)
+end)
+
+-- NÚT DẤU X (x): XÓA HOÀN TOÀN CẢ MENU VÀ NÚT OPEN KHỎI GAME (ĐÃ FIX THEO Ý BẠN)
+CloseBtn.MouseButton1Click:Connect(function()
+    FOVCircle.Visible = false
+    FOVCircle:Remove()
+    for _, esp in pairs(ESP_Storage) do
+        esp.Box:Remove()
+        esp.Line:Remove()
+    end
+    ScreenGui:Destroy() -- Xóa sạch toàn bộ giao diện
+end)
+
+-- BẤM NÚT OPEN: Hiện lại Menu chính
+ToggleBtn.MouseButton1Click:Connect(function()
+    ToggleBtn.Visible = false
+    MainFrame.Visible = true
+    TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 550, 0, 350),
+        BackgroundTransparency = 0
+    }):Play()
+end)
+
+-- Hàm xử lý logic kéo thả (Hỗ trợ kéo thả mượt mà trên cả máy tính lẫn Mobile)
+local function EnableDragging(dragTarget, interactionObject)
+    local dragging = false
+    local dragInput, dragStart, startPos
+
+    interactionObject.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = dragTarget.Position
+            
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    interactionObject.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            dragTarget.Position = UDim2.new(
+                startPos.X.Scale, 
+                startPos.X.Offset + delta.X, 
+                startPos.Y.Scale, 
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- Kích hoạt tính năng kéo thả cho cả hai vật thể
+EnableDragging(MainFrame, TopBar)   -- Kéo phần thanh tiêu đề của menu để di chuyển menu
+EnableDragging(ToggleBtn, ToggleBtn) -- ĐÃ CẬP NHẬT: Cho phép đè lên nút OPEN để kéo đi khắp màn hình!
